@@ -16,8 +16,6 @@
 
 package com.android.server.biometrics.sensors.face.aidl;
 
-import static android.hardware.face.FaceSensorConfigurations.getIFace;
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -79,6 +77,7 @@ import com.android.server.biometrics.sensors.SensorList;
 import com.android.server.biometrics.sensors.face.ServiceProvider;
 import com.android.server.biometrics.sensors.face.UsageStats;
 import com.android.server.biometrics.sensors.face.hidl.HidlToAidlSensorAdapter;
+import com.android.server.libremobileos.FaceUnlockHelper;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -177,7 +176,7 @@ public class FaceProvider implements IBinder.DeathRecipient, ServiceProvider {
             boolean resetLockoutRequiresChallenge) {
         this(context, biometricStateCallback, authenticationStateListeners, props, halInstanceName,
                 lockoutResetDispatcher, biometricContext, null /* daemon */,
-                BiometricHandlerProvider.getInstance(), (fqname) -> getIFace(fqname),
+                BiometricHandlerProvider.getInstance(), FaceUnlockHelper::getIFace,
                 resetLockoutRequiresChallenge,
                 false /* testHalEnabled */);
     }

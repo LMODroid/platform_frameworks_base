@@ -72,6 +72,7 @@ import com.android.server.biometrics.sensors.ClientMonitorCallbackConverter;
 import com.android.server.biometrics.sensors.LockoutResetDispatcher;
 import com.android.server.biometrics.sensors.LockoutTracker;
 import com.android.server.biometrics.sensors.face.aidl.FaceProvider;
+import com.android.server.libremobileos.FaceUnlockHelper;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -662,6 +663,14 @@ public class FaceService extends SystemService {
         public void registerAuthenticators(
                 FaceSensorConfigurations faceSensorConfigurations) {
             super.registerAuthenticators_enforcePermission();
+
+            if (FaceUnlockHelper.useSoftwareFace(getContext())) {
+                FaceUnlockHelper.register(getContext(), props -> mRegistry.registerAll(
+                        () -> List.of(mFaceProviderFunction.getFaceProvider(
+                                new Pair<>(FaceUnlockHelper.INSTANCE, props),
+                                false /* resetLockoutRequiresChallenge */))));
+                return;
+            }
 
             if (!faceSensorConfigurations.hasSensorConfigurations()) {
                 Slog.d(TAG, "No face sensors to register.");
