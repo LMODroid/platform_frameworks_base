@@ -2,6 +2,7 @@ package com.android.systemui.biometrics.ui.binder
 
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -10,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.internal.util.ContrastColorUtil
 import com.android.systemui.biometrics.AuthPanelController
 import com.android.systemui.biometrics.plugins.AuthContextPlugins
 import com.android.systemui.biometrics.ui.CredentialPasswordView
@@ -63,6 +65,16 @@ object CredentialViewBinder {
 
         // bind common elements
         view.repeatWhenAttached {
+            // The full-screen credential panel covers the navigation bar. Match the icons to
+            // its surface instead of keeping the appearance of the app behind the prompt.
+            val surfaceColor =
+                view.context.getColor(com.android.internal.R.color.materialColorSurfaceBright)
+            view.windowInsetsController?.setSystemBarsAppearance(
+                if (ContrastColorUtil.isColorDark(surfaceColor)) 0
+                else APPEARANCE_LIGHT_NAVIGATION_BARS,
+                APPEARANCE_LIGHT_NAVIGATION_BARS,
+            )
+
             if (animatePanel) {
                 with(panelViewController) {
                     // Credential view is always full screen.
