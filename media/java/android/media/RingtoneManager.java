@@ -923,6 +923,47 @@ public class RingtoneManager {
 
         return ringtoneUri;
     }
+
+    /**
+     * Returns the selected sound, restoring the device default if its media entry is missing or
+     * trashed. Silent selections and sounds on unavailable storage are preserved.
+     *
+     * @hide
+     */
+    @RequiresPermission(android.Manifest.permission.WRITE_SETTINGS)
+    public static @Nullable Uri getActualDefaultRingtoneUriWithFallback(
+            @NonNull Context context, int type, int slotId) {
+        final Uri uri = getActualDefaultRingtoneUriBySlot(context, type, slotId);
+        if (uri == null) {
+            return null;
+        }
+        final ContentResolver resolver = context.getContentResolver();
+        try {
+            final String volume = MediaStore.getVolumeName(ContentProvider.getUriWithoutUserId(uri));
+            // Unmounted storage does not mean the selected file has been deleted.
+            if (!MediaStore.getExternalVolumeNames(context).contains(
+                    MediaStore.VOLUME_EXTERNAL.equals(volume)
+                            ? MediaStore.VOLUME_EXTERNAL_PRIMARY : volume)) {
+                return uri;
+            }
+            try (Cursor cursor = resolver.query(uri,
+                    new String[] { MediaColumns.IS_TRASHED }, null, null, null)) {
+                // Privileged callers can see trashed rows that the sound picker excludes.
+                if (cursor == null || (cursor.moveToFirst() && cursor.getInt(0) == 0)) {
+                    return uri;
+                }
+            }
+            final Uri defaultUri = computeDefaultRingtoneUri(context, type);
+            if (defaultUri != null && uri.equals(getActualDefaultRingtoneUriBySlot(
+                    context, type, slotId))) {
+                setActualDefaultRingtoneUriBySlot(context, type, defaultUri, slotId);
+            }
+            return getActualDefaultRingtoneUriBySlot(context, type, slotId);
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
+            Log.w(TAG, "Unable to check selected sound", e);
+            return uri;
+        }
+    }
     
     /**
      * Sets the {@link Uri} of the default sound for a given sound type.
@@ -1352,7 +1393,7 @@ public class RingtoneManager {
                 new String[] { MediaColumns._ID },
                 where,
                 new String[] { filename, "1" }, null)) {
-            if (cursor.moveToFirst()) {
+            if (cursor != null && cursor.moveToFirst()) {
                 final Uri ringtoneUri = context.getContentResolver().canonicalizeOrElse(
                         ContentUris.withAppendedId(baseUri, cursor.getLong(0)));
                 return ringtoneUri;
