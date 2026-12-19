@@ -18,6 +18,7 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import android.app.AlertDialog
+import android.app.StatusBarManager
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
@@ -198,6 +199,16 @@ constructor(
         }
         logger.logQuickAffordanceTriggered(decodedSlotId, decodedConfigKey)
         metricsLogger.logOnShortcutTriggered(slotId, configKey)
+
+        if (
+            decodedConfigKey == BuiltInKeyguardQuickAffordanceKeys.CAMERA &&
+                !keyguardStateController.isUnlocked
+        ) {
+            // Report before launching so secure Camera participates in face-auth gating.
+            keyguardInteractor.onCameraLaunchDetected(
+                StatusBarManager.CAMERA_LAUNCH_SOURCE_QUICK_AFFORDANCE,
+            )
+        }
 
         when (val result = config.onTriggered(expandable)) {
             is KeyguardQuickAffordanceConfig.OnTriggeredResult.StartActivity -> {

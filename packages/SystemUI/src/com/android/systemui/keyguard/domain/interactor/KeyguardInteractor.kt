@@ -301,15 +301,19 @@ constructor(
         PrimaryBouncerBecameVisible,
         SecureCameraLaunched,
         CameraLaunchedWhileUnlocked,
+        InGoneState,
     }
 
     /** Whether camera is launched over keyguard. */
     val isSecureCameraActive: Flow<Boolean> =
         merge(
                 onCameraLaunchDetected
-                    .filter { it.type == CameraLaunchType.POWER_DOUBLE_TAP }
+                    .filter {
+                        it.type == CameraLaunchType.POWER_DOUBLE_TAP ||
+                            it.type == CameraLaunchType.QUICK_AFFORDANCE
+                    }
                     .map {
-                        if (isKeyguardShowing()) {
+                        if (it.isSecureCamera) {
                             SecureCameraRelatedEventType.SecureCameraLaunched
                         } else {
                             SecureCameraRelatedEventType.CameraLaunchedWhileUnlocked
@@ -321,6 +325,10 @@ constructor(
                 primaryBouncerShowing
                     .filter { it }
                     .map { SecureCameraRelatedEventType.PrimaryBouncerBecameVisible },
+                keyguardTransitionInteractor
+                    .transitionValue(content = Scenes.Gone, stateWithoutSceneContainer = GONE)
+                    .filter { it == 1f }
+                    .map { SecureCameraRelatedEventType.InGoneState },
             )
             .map {
                 when (it) {
@@ -330,6 +338,7 @@ constructor(
                     SecureCameraRelatedEventType.CameraLaunchedWhileUnlocked -> false
                     SecureCameraRelatedEventType.KeyguardBecameVisible -> false
                     SecureCameraRelatedEventType.PrimaryBouncerBecameVisible -> false
+                    SecureCameraRelatedEventType.InGoneState -> false
                 }
             }
             .distinctUntilChanged()
@@ -544,7 +553,11 @@ constructor(
 
     fun onCameraLaunchDetected(source: Int) {
         repository.onCameraLaunchDetected.value =
-            CameraLaunchSourceModel(type = cameraLaunchSourceIntToType(source))
+            CameraLaunchSourceModel(
+                type = cameraLaunchSourceIntToType(source),
+                // Snapshot before launch; authentication may change while the event is collected.
+                isSecureCamera = isKeyguardShowing() && !isKeyguardDismissible.value,
+            )
     }
 
     fun showDismissibleKeyguard() {

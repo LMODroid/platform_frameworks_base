@@ -19,4 +19,5 @@ package com.android.systemui.keyguard.shared.model
 data class CameraLaunchSourceModel(
     val type: CameraLaunchType = CameraLaunchType.IGNORE,
     val detectedTime: Long = System.currentTimeMillis(),
+    val isSecureCamera: Boolean = false,
 )
