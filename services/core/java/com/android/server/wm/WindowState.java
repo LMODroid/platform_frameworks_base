@@ -714,6 +714,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * container.
      */
     private boolean mIsDimming = false;
+    private boolean mLastDimmingState = false;
 
     private @InsetsType int mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
 
@@ -5147,6 +5148,12 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             applyDims();
         }
         super.prepareSurfaces();
+        if (mLastDimmingState != mIsDimming) {
+            mLastDimmingState = mIsDimming;
+            // Post-layout policy runs before surfaces are prepared. Re-evaluate the system
+            // bar color windows when a dim layer starts or stops affecting their background.
+            mWmService.mWindowPlacerLocked.requestTraversal();
+        }
     }
 
     @Override
