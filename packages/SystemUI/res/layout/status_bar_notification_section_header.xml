@@ -18,7 +18,7 @@
 <com.android.systemui.statusbar.notification.stack.SectionHeaderView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/notification_section_header_height"
+    android:layout_height="wrap_content"
     android:paddingStart="4dp"
     android:paddingEnd="4dp"
     >
@@ -27,6 +27,7 @@
         android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/notification_section_header_height"
         android:layout_gravity="bottom"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -44,6 +45,7 @@
                 android:id="@+id/header_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:includeFontPadding="true"
                 android:focusable="true"
                 android:forceHasOverlappingRendering="false"
                 android:text="@string/notification_section_header_gentle"
