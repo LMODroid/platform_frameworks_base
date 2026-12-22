@@ -343,8 +343,7 @@ internal constructor(
                 }
 
                 override fun onTouchOutside() {
-                    // TODO(159460485): Remove this when focus is handled properly in the system
-                    window.setFocusable(false)
+                    viewProxy.requestDismissal(ScreenshotEvent.SCREENSHOT_DISMISSED_OTHER)
                 }
             }
 
@@ -419,6 +418,9 @@ internal constructor(
     }
 
     private fun onScrollButtonClicked(owner: UserHandle, response: ScrollCaptureResponse) {
+        if (viewProxy.isDismissing) {
+            return
+        }
         if (LogConfig.DEBUG_INPUT) {
             Log.d(TAG, "scroll chip tapped")
         }

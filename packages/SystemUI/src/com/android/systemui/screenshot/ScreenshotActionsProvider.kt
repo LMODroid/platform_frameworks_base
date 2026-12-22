@@ -172,7 +172,9 @@ constructor(
                 ),
                 showDuringEntrance = true,
             ) {
-                onScrollClick?.run()
+                val action = onScrollClick
+                onScrollClick = null
+                action?.run()
             }
             addedScrollChip = true
         }

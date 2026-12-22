@@ -286,8 +286,8 @@ public class ScrollCaptureController {
             }
             mEventLogger.log(ScreenshotEvent.SCREENSHOT_LONG_SCREENSHOT_STARTED, 0, mWindowOwner);
             requestNextTile(0);
-        } catch (InterruptedException | ExecutionException e) {
-            // Failure to start, propagate to caller
+        } catch (CancellationException | InterruptedException | ExecutionException e) {
+            // Failure or cancellation while starting: notify the caller to restore the UI.
             Log.e(TAG, "session start failed!");
             if (mCaptureCompleter != null) {
                 mCaptureCompleter.setException(e);
