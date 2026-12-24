@@ -35,8 +35,8 @@ import com.android.systemui.controls.ui.ControlsActivity
 import com.android.systemui.controls.ui.ControlsUiController
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanceConfig.Companion.appStoreIntent
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.shared.customization.data.content.CustomizationProviderContract
 import com.android.systemui.util.kotlin.getOrNull
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
@@ -54,6 +54,29 @@ constructor(
 ) : KeyguardQuickAffordanceConfig {
 
     private val appContext = context.applicationContext
+
+    init {
+        // This config is a process singleton; keep the picker informed of provider changes.
+        component.getControlsListingController().ifPresent { listing ->
+            listing.addCallback(
+                object : ControlsListingController.ControlsListingCallback {
+                    override fun onServicesUpdated(serviceInfos: List<ControlsServiceInfo>) {
+                        appContext.contentResolver.notifyChange(
+                            CustomizationProviderContract.LockScreenQuickAffordances
+                                .AffordanceTable.URI,
+                            null,
+                        )
+                        // Provider availability also changes which saved selections are returned.
+                        appContext.contentResolver.notifyChange(
+                            CustomizationProviderContract.LockScreenQuickAffordances
+                                .SelectionTable.URI,
+                            null,
+                        )
+                    }
+                }
+            )
+        }
+    }
 
     override val key: String = BuiltInKeyguardQuickAffordanceKeys.HOME_CONTROLS
 
@@ -77,31 +100,14 @@ constructor(
 
         val currentServices =
             component.getControlsListingController().getOrNull()?.getCurrentServices()
+        if (currentServices.isNullOrEmpty()) {
+            return KeyguardQuickAffordanceConfig.PickerScreenState.UnavailableOnDevice
+        }
+
         val hasFavorites =
             component.getControlsController().getOrNull()?.getFavorites()?.isNotEmpty() == true
-        val hasPanels = currentServices?.any { it.panelActivity != null } == true
-        val componentPackageName = component.getPackageName()
+        val hasPanels = currentServices.any { it.panelActivity != null }
         when {
-            currentServices.isNullOrEmpty() && !componentPackageName.isNullOrEmpty() -> {
-                // No home app installed but we know which app we want to install.
-                return disabledPickerState(
-                    explanation =
-                        context.getString(
-                            R.string.home_quick_affordance_unavailable_install_the_app
-                        ),
-                    actionText = context.getString(R.string.install_app),
-                    actionIntent = appStoreIntent(context, componentPackageName),
-                )
-            }
-            currentServices.isNullOrEmpty() && componentPackageName.isNullOrEmpty() -> {
-                // No home app installed and we don't know which app we want to install.
-                return disabledPickerState(
-                    explanation =
-                        context.getString(
-                            R.string.home_quick_affordance_unavailable_install_the_app
-                        ),
-                )
-            }
             !hasFavorites && !hasPanels -> {
                 // Home app installed but no favorites selected or panel activities available.
                 val activityClass = component.getControlsUiController().get().resolveActivity()

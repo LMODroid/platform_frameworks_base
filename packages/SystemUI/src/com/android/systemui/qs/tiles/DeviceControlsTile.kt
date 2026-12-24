@@ -16,10 +16,13 @@
 
 package com.android.systemui.qs.tiles
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.service.controls.ControlsProviderService
 import android.service.quicksettings.Tile
 import android.widget.Button
 import com.android.internal.jank.InteractionJankMonitor
@@ -87,13 +90,39 @@ constructor(
         }
 
     init {
-        controlsComponent.getControlsListingController().ifPresent {
-            it.observe(this, listingCallback)
+        controlsComponent.getControlsListingController().ifPresent { listing ->
+            listing.observe(this, listingCallback)
+            // Survive tile destruction so installing a provider can bring the tile back.
+            // Capture the process host, never this tile instance.
+            if (providerObserverRegistered.compareAndSet(false, true)) {
+                listing.addCallback(
+                    object : ControlsListingController.ControlsListingCallback {
+                        private var previousUserId = -1
+                        private var previouslyAvailable = false
+
+                        override fun onServicesUpdated(serviceInfos: List<ControlsServiceInfo>) {
+                            val userId = listing.currentUserId
+                            if (userId != host.userId) return
+                            val available = serviceInfos.isNotEmpty()
+                            if (previousUserId == userId && previouslyAvailable == available) return
+                            previousUserId = userId
+                            previouslyAvailable = available
+                            if (available) host.addTile(TILE_SPEC) else host.removeTile(TILE_SPEC)
+                        }
+                    }
+                )
+            }
         }
     }
 
     override fun isAvailable(): Boolean {
-        return controlsComponent.getControlsController().isPresent
+        return controlsComponent.isEnabled() &&
+            mHost.userContext.packageManager.queryIntentServicesAsUser(
+                Intent(ControlsProviderService.SERVICE_CONTROLS),
+                PackageManager.MATCH_DIRECT_BOOT_AWARE or
+                    PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
+                mHost.userId,
+            ).any { it.serviceInfo.permission == Manifest.permission.BIND_CONTROLS }
     }
 
     override fun newTileState(): QSTile.State {
@@ -183,5 +212,6 @@ constructor(
 
     companion object {
         const val TILE_SPEC = "controls"
+        private val providerObserverRegistered = AtomicBoolean(false)
     }
 }
