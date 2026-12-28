@@ -18,6 +18,8 @@ package com.android.systemui.biometrics;
 
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
 import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+import static android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+import static android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
 
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_BIOMETRIC_PROMPT_TRANSITION;
 
@@ -29,6 +31,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.PixelFormat;
+import com.android.internal.util.ContrastColorUtil;
 import android.hardware.biometrics.BiometricAuthenticator.Modality;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager.Authenticators;
@@ -454,6 +457,8 @@ public class AuthContainerView extends LinearLayout
     public void onAttachedToWindow() {
         super.onAttachedToWindow();
 
+        updateNavigationBarAppearance();
+
         if (mContainerState == STATE_ANIMATING_OUT) {
             return;
         }
@@ -483,6 +488,15 @@ public class AuthContainerView extends LinearLayout
             dispatcher.registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, mBackCallback);
         }
+    }
+
+    private void updateNavigationBarAppearance() {
+        final int surfaceColor = getContext().getColor(
+                com.android.internal.R.color.materialColorSurfaceBright);
+        getWindowInsetsController().setSystemBarsAppearance(
+                ContrastColorUtil.isColorDark(surfaceColor) ? 0
+                        : APPEARANCE_LIGHT_NAVIGATION_BARS,
+                APPEARANCE_LIGHT_NAVIGATION_BARS);
     }
 
     private Animator.AnimatorListener getJankListener(View v, String type, long timeout) {
@@ -743,6 +757,7 @@ public class AuthContainerView extends LinearLayout
         final int windowFlags = WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
                 | WindowManager.LayoutParams.FLAG_SECURE
                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
                 | WindowManager.LayoutParams.FLAG_DIM_BEHIND;
         final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
