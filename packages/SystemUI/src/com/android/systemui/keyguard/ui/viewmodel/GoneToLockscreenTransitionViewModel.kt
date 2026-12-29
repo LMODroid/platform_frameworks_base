@@ -19,6 +19,7 @@ package com.android.systemui.keyguard.ui.viewmodel
 import android.util.MathUtils
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.domain.interactor.FromGoneTransitionInteractor.Companion.TO_LOCKSCREEN_DURATION
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
@@ -37,6 +38,7 @@ class GoneToLockscreenTransitionViewModel
 constructor(
     animationFlow: KeyguardTransitionAnimationFlow,
     private val shadeRepository: ShadeRepository,
+    private val keyguardInteractor: KeyguardInteractor,
 ) : DeviceEntryIconTransition {
 
     private val transitionAnimation =
@@ -75,6 +77,19 @@ constructor(
                     }
                 },
                 onCancel = { if (useExpansionAlpha) dismissAlpha() else 1f },
+                onFinish = {
+                    val expansion = shadeRepository.legacyShadeExpansion.value
+                    if (
+                        useExpansionAlpha &&
+                            keyguardInteractor.isKeyguardDismissible.value &&
+                            expansion > 0f &&
+                            expansion < 1f
+                    ) {
+                        dismissAlpha()
+                    } else {
+                        1f
+                    }
+                },
             )
             .distinctUntilChanged()
     }

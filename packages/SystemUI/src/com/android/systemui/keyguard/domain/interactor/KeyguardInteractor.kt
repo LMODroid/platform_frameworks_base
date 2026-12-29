@@ -394,7 +394,6 @@ constructor(
                     emit(MathUtils.constrainedMap(0f, 1f, 0.85f, 1f, legacyShadeExpansion))
                 } else if (
                     !onGlanceableHub &&
-                        isKeyguardDismissible &&
                         (legacyShadeExpansion == 0f || legacyShadeExpansion == 1f)
                 ) {
                     // Resets alpha state
