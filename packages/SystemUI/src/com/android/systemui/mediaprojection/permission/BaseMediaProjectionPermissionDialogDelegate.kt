@@ -16,6 +16,7 @@
 package com.android.systemui.mediaprojection.permission
 
 import android.app.AlertDialog
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -46,6 +47,7 @@ abstract class BaseMediaProjectionPermissionDialogDelegate<T : AlertDialog>(
     private lateinit var screenShareModeSpinner: Spinner
     protected lateinit var dialog: AlertDialog
     protected lateinit var viewBinder: BaseMediaProjectionPermissionViewBinder
+    private var lastOrientation = Configuration.ORIENTATION_UNDEFINED
 
     /**
      * Create the view binder for the permission dialog, this can be override by child classes to
@@ -69,6 +71,7 @@ abstract class BaseMediaProjectionPermissionDialogDelegate<T : AlertDialog>(
     @CallSuper
     override fun onCreate(dialog: T, savedInstanceState: Bundle?) {
         this.dialog = dialog
+        lastOrientation = dialog.context.resources.configuration.orientation
         dialog.window?.addPrivateFlags(WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS)
         dialog.window?.setGravity(Gravity.CENTER)
         dialog.setContentView(R.layout.screen_share_dialog)
@@ -79,6 +82,18 @@ abstract class BaseMediaProjectionPermissionDialogDelegate<T : AlertDialog>(
             viewBinder = createViewBinder()
         }
         viewBinder.bind(dialog.requireViewById(R.id.screen_share_permission_dialog))
+    }
+
+    @CallSuper
+    override fun onConfigurationChanged(dialog: T, configuration: Configuration) {
+        // Called for any window in the process, including the dropdown, on that window's thread.
+        val orientation = configuration.orientation
+        dialogTitle.post {
+            if (lastOrientation != orientation) {
+                lastOrientation = orientation
+                viewBinder.dismissDropdowns()
+            }
+        }
     }
 
     private fun updateIcon() {

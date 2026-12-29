@@ -115,6 +115,11 @@ class ScreenRecordPermissionViewBinder(
         setStartButtonOnClickListener { startButtonOnClicked() }
     }
 
+    override fun dismissDropdowns() {
+        super.dismissDropdowns()
+        dismissDropdown(options)
+    }
+
     fun startButtonOnClicked() {
         onStartRecordingClicked?.run()
         if (selectedScreenShareOption.mode == ENTIRE_SCREEN) {

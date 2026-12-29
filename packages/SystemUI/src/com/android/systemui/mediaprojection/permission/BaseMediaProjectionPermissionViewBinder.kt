@@ -61,6 +61,18 @@ open class BaseMediaProjectionPermissionViewBinder(
         createOptionsView(getOptionsViewLayoutId())
     }
 
+    /** Closes any open dropdown menu. */
+    open fun dismissDropdowns() {
+        dismissDropdown(screenShareModeSpinner)
+    }
+
+    protected fun dismissDropdown(spinner: Spinner) {
+        if (spinner.isPopupShowing) {
+            // Re-selecting the current item only closes the popup.
+            spinner.onClick(spinner.selectedItemPosition)
+        }
+    }
+
     private fun initScreenShareOptions() {
         selectedScreenShareOption = screenShareOptions.first { it.mode == defaultSelectedMode }
         setOptionSpecificFields()
