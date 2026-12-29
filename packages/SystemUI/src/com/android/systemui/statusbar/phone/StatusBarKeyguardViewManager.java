@@ -706,6 +706,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
         mNotificationShadeWindowController.setKeyguardShowing(true);
         mKeyguardStateController.notifyKeyguardState(true, mKeyguardStateController.isOccluded());
         reset(true /* hideBouncerWhenShowing */);
+        if (mKeyguardStateController.isOccluded() && needsFullscreenBouncer()) {
+            // reset() hides the bouncer while occluded.
+            showBouncerOrKeyguard(true /* hideBouncerWhenShowing */,
+                    false /* isFalsingReset */, "show: SIM locked while occluded");
+        }
         SysUiStatsLog.write(SysUiStatsLog.KEYGUARD_STATE_CHANGED,
                 SysUiStatsLog.KEYGUARD_STATE_CHANGED__STATE__SHOWN);
         Trace.endSection();
@@ -821,6 +826,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                 // When the scene framework is on, don't ever clear the pending dismiss action from
                 /* clearDismissAction= */ !SceneContainerFlag.isEnabled());
         if (mKeyguardStateController.isShowing() && !isBouncerShowing()) {
+            if (needsFullscreenBouncer()) {
+                showBouncerOrKeyguard(false /* hideBouncerWhenShowing */,
+                        false /* isFalsingReset */, reason);
+                return;
+            }
             if (SceneContainerFlag.isEnabled()) {
                 mSceneInteractorLazy.get().showOverlay(
                         Overlays.Bouncer,
@@ -983,6 +993,12 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     }
 
     public void reset(boolean hideBouncerWhenShowing, boolean isFalsingReset) {
+        reset(hideBouncerWhenShowing, isFalsingReset,
+                false /* preserveFullscreenBouncer */);
+    }
+
+    private void reset(boolean hideBouncerWhenShowing, boolean isFalsingReset,
+            boolean preserveFullscreenBouncer) {
         if (mKeyguardStateController.isShowing() && !bouncerIsAnimatingAway()) {
             final boolean isOccluded = mKeyguardStateController.isOccluded();
             // Hide quick settings.
@@ -997,6 +1013,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                         hideBouncer(false /* destroyView */);
                     }
                 }
+            } else if (preserveFullscreenBouncer && needsFullscreenBouncer()
+                    && primaryBouncerIsShowing() && isFullscreenBouncer()) {
+                mCentralSurfaces.hideKeyguard();
             } else {
                 showBouncerOrKeyguard(hideBouncerWhenShowing, isFalsingReset, "reset");
             }
@@ -1174,7 +1193,8 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
         if (!mDozing && !mKeyguardStateController.isKeyguardGoingAway()) {
             // If Keyguard is reshown, don't hide the bouncer as it might just have been requested
             // by a FLAG_DISMISS_KEYGUARD_ACTIVITY.
-            reset(isOccluding /* hideBouncerWhenShowing*/);
+            reset(isOccluding /* hideBouncerWhenShowing */, false /* isFalsingReset */,
+                    isUnOccluding /* preserveFullscreenBouncer */);
         }
     }
 
@@ -1403,6 +1423,12 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     @Override
     public boolean primaryBouncerIsOrWillBeShowing() {
         return isBouncerShowing() || isPrimaryBouncerInTransit();
+    }
+
+    @Override
+    public boolean isSimBouncerShowing() {
+        return isFullscreenBouncer()
+                && (primaryBouncerIsShowing() || isPrimaryBouncerInTransit());
     }
 
     public boolean isFullscreenBouncer() {

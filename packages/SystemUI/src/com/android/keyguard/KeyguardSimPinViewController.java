@@ -130,12 +130,14 @@ public class KeyguardSimPinViewController
 
     @Override
     void resetState() {
-        super.resetState();
+        // Avoid replacing the SIM message with the parent reset's device PIN message.
+        mView.setPasswordEntryEnabled(true);
         Log.v(TAG, "Resetting state");
         handleSubInfoChangeIfNeeded();
-        mMessageAreaController.setMessage("");
         if (mShowDefaultMessage) {
             showDefaultMessage();
+        } else {
+            mMessageAreaController.setMessage("", false /* animate */);
         }
 
         mView.setESimLocked(KeyguardEsimArea.isEsimLocked(mView.getContext(), mSubId), mSubId);
@@ -360,7 +362,7 @@ public class KeyguardSimPinViewController
         }
 
         if (mView.getVisibility() == View.VISIBLE) {
-            mMessageAreaController.setMessage(msg);
+            mMessageAreaController.setMessage(msg, false /* animate */);
         }
         mSimImageView.setImageTintList(ColorStateList.valueOf(color));
     }

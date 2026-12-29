@@ -167,6 +167,11 @@ public interface KeyguardViewController {
      */
     boolean primaryBouncerIsOrWillBeShowing();
 
+    /** Whether a primary SIM PIN/PUK security screen is visible or pending display. */
+    default boolean isSimBouncerShowing() {
+        return false;
+    }
+
     /**
      * Returns {@code true} when the primary bouncer or alternate bouncer is currently showing
      */

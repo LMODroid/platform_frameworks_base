@@ -483,6 +483,7 @@ public class KeyguardViewMediator implements CoreStartable,
      * Index is the slotId - in case of multiple SIM cards.
      */
     private final SparseIntArray mLastSimStates = new SparseIntArray();
+    private final SparseIntArray mLastSimSubIds = new SparseIntArray();
 
     /**
      * Indicates if a SIM card had the SIM PIN enabled during the initialization, before
@@ -786,11 +787,16 @@ public class KeyguardViewMediator implements CoreStartable,
             }
 
             boolean lastSimStateWasLocked;
+            boolean simStateOrSubscriptionChanged;
             synchronized (KeyguardViewMediator.this) {
                 int lastState = mLastSimStates.get(slotId);
+                simStateOrSubscriptionChanged = lastState != simState
+                        || mLastSimSubIds.get(slotId,
+                                SubscriptionManager.INVALID_SUBSCRIPTION_ID) != subId;
                 lastSimStateWasLocked = (lastState == TelephonyManager.SIM_STATE_PIN_REQUIRED
                         || lastState == TelephonyManager.SIM_STATE_PUK_REQUIRED);
                 mLastSimStates.append(slotId, simState);
+                mLastSimSubIds.put(slotId, subId);
             }
 
             switch (simState) {
@@ -838,12 +844,14 @@ public class KeyguardViewMediator implements CoreStartable,
                     synchronized (KeyguardViewMediator.this) {
                         mSimWasLocked.append(slotId, true);
                         mPendingPinLock = true;
-                        if (!mShowing) {
+                        if (!mShowing || mHiding
+                                || mKeyguardStateController.isKeyguardGoingAway()) {
                             Log.d(TAG,
-                                    "INTENT_VALUE_ICC_LOCKED and keygaurd isn't "
-                                    + "showing; need to show keyguard so user can enter sim pin");
+                                    "SIM locked while keyguard is hidden or going away; "
+                                    + "show keyguard so user can enter SIM PIN");
                             doKeyguardLocked(null);
-                        } else {
+                        } else if (simStateOrSubscriptionChanged || (!mHandler.hasMessages(RESET)
+                                && !mKeyguardViewControllerLazy.get().isSimBouncerShowing())) {
                             resetStateLocked();
                         }
                     }
@@ -3397,7 +3405,8 @@ public class KeyguardViewMediator implements CoreStartable,
         int currentUserId = mSelectedUserInteractor.getSelectedUserId();
 
         // Requests to exit directly from WM are valid if the lockscreen can be dismissed
-        if (mKeyguardStateController.canDismissLockScreen()) {
+        if (mKeyguardStateController.canDismissLockScreen()
+                && !mUpdateMonitor.isSimPinSecure()) {
             mLastHideRequest = mLastShowRequest;
         }
 
@@ -3421,7 +3430,7 @@ public class KeyguardViewMediator implements CoreStartable,
                 }
             }
             mHiding = false;
-            if (mLockPatternUtils.isSecure(currentUserId)) {
+            if (isSecure(currentUserId)) {
                 doKeyguardLocked(null);
                 mKeyguardInteractor.showKeyguard();
                 mShadeController.get().instantCollapseShade();
@@ -3983,6 +3992,11 @@ public class KeyguardViewMediator implements CoreStartable,
         synchronized (KeyguardViewMediator.this) {
             if (DEBUG) Log.d(TAG, "handleReset");
             mKeyguardViewControllerLazy.get().reset(hideBouncer);
+            if (mDeviceInteractive && !mGoingToSleep && !mStatusBarStateController.isDozing()
+                    && mUpdateMonitor.isSimPinSecure()) {
+                mKeyguardViewControllerLazy.get().showPrimaryBouncer(true /* scrimmed */,
+                        "KeyguardViewMediator#handleReset: SIM locked");
+            }
         }
 
         scheduleNonStrongBiometricIdleTimeout();
