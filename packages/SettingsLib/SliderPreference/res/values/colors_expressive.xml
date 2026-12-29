@@ -16,8 +16,5 @@
   -->
 
 <resources>
-    <color name="settingslib_expressive_color_slider_track_active">@color/settingslib_materialColorPrimary</color>
-    <color name="settingslib_expressive_color_slider_track_inactive">@color/settingslib_materialColorSurfaceContainerHighest</color>
-    <color name="settingslib_expressive_color_slider_thumb">@color/settingslib_materialColorPrimary</color>
     <color name="settingslib_expressive_color_slider_halo">@android:color/transparent</color>
 </resources>
