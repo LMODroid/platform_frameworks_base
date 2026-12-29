@@ -58,6 +58,7 @@ import com.android.internal.policy.ScreenDecorationsUtils;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.R;
+import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.shared.animation.Interpolators;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 
@@ -171,7 +172,9 @@ public class CrossTaskBackAnimation extends ShellBackAnimation {
         mStartTaskRect.offsetTo(0, 0);
 
         // inset bottom in case of pinned taskbar being present
-        mStartTaskRect.inset(0, 0, 0, mClosingTarget.contentInsets.bottom);
+        if (SplitScreenUtils.isLargeScreen(mContext.getResources())) {
+            mStartTaskRect.inset(0, 0, 0, mClosingTarget.contentInsets.bottom);
+        }
 
         // Draw background.
         mBackground.ensureBackground(mClosingTarget.windowConfiguration.getBounds(),
