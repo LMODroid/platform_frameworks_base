@@ -71,6 +71,7 @@ constructor(
 
     private val _dualSim: Flow<DualSim?> =
         iconViewModelFlow.flatMapLatest { viewModels ->
+            if (viewModels.isEmpty()) return@flatMapLatest flowOf(null)
             // Map subIds to icons
             combine(viewModels.map { vm -> vm.icon.map { vm.subscriptionId to it } }) { icons ->
                 tryParseDualSim(icons.toList())

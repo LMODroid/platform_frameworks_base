@@ -109,6 +109,7 @@ constructor(
     private val iconsAreAllVisible =
         mobileSubViewModels
             .flatMapLatest { viewModels ->
+                if (viewModels.isEmpty()) return@flatMapLatest flowOf(false)
                 combine(viewModels.map { it.isVisible }) { isVisibleArray ->
                     isVisibleArray.all { it }
                 }

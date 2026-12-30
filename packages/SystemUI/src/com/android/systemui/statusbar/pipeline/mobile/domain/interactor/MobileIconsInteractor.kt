@@ -319,6 +319,7 @@ constructor(
     override val isStackable =
         if (NewStatusBarIcons.isEnabled && StatusBarRootModernization.isEnabled) {
             icons.flatMapLatest { icons ->
+                if (icons.size != 2) return@flatMapLatest flowOf(false)
                 combine(icons.map { it.signalLevelIcon }) { signalLevelIcons ->
                     // These are only stackable if:
                     // - They are cellular
